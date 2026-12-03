@@ -8,19 +8,20 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 180
     container:
-      # 💡 Playwright 1.62.0 대응을 위해 도커 이미지 버전을 v1.62.0-noble로 변경
-      image: mcr.microsoft.com/playwright:v1.62.0-noble
+      # v1.62 이미지 + setup-python 3.11 조합은 python에 ssl 모듈이 없어 pip 설치가 실패함.
+      # crawler_1_2.yml과 같은 조합(v1.46 이미지 + Python 3.10)으로 고정.
+      image: mcr.microsoft.com/playwright:v1.46.0-noble
 
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
 
-      # 1. 최신 asyncio 문법 지원을 위해 3.11 버전으로 지정
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
-          python-version: '3.11'
+          python-version: '3.10'
 
       # 2. 의존성 설치 및 컨테이너 내 내장 브라우저 호환성 설정
       - name: Install dependencies
@@ -28,8 +29,8 @@ jobs:
           python -m pip install --upgrade pip
           python -m pip install pandas gspread google-auth playwright playwright-stealth openai
           
-          # 컨테이너 환경에 이미 설치된 브라우저 바이너리를 파이썬과 링크해줍니다.
-          python -m playwright install-deps
+          # pip로 받은 playwright 버전에 맞는 chromium 확보 (이미 있으면 바로 넘어감)
+          python -m playwright install chromium
 
       # 3. 새 버전(crawling2.py) 실행
       - name: Run Hanatour New Crawler v3
